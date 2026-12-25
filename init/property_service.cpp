@@ -1260,7 +1260,7 @@ static void SetSafetyNetProps() {
     }
 }
 
-void LoadVbMetaOverrides() {
+static void LoadVbMetaOverrides() {
     uint32_t res;
     std::string error;
     std::string vbmeta_size = GetVbmetaSize();
@@ -1386,10 +1386,8 @@ void PropertyLoadBootDefaults() {
     // checks pass. This needs to be done before parsing the kernel cmdline as
     // these properties are read-only and will be set to invalid values with
     // androidboot cmdline arguments.
-    if (SPOOF_SAFETYNET) {
-      if (!IsRecoveryMode()) {
+    if (SPOOF_SAFETYNET && !IsMicrodroid() && !IsRecoveryMode()) {
         SetSafetyNetProps();
-      }
     }
 
     // Restore the normal property override security after init extension is executed
@@ -1613,11 +1611,11 @@ static void HandleInitSocket() {
                 update_sys_usb_config();
             }
 
-            weaken_prop_override_security = true;
-
-            LoadVbMetaOverrides();
-
-            weaken_prop_override_security = false;
+            if (SPOOF_SAFETYNET && !IsMicrodroid() && !IsRecoveryMode()) {
+                weaken_prop_override_security = true;
+                LoadVbMetaOverrides();
+                weaken_prop_override_security = false;
+            }
 
             InitPropertySet("ro.persistent_properties.ready", "true");
             persistent_properties_loaded = true;
